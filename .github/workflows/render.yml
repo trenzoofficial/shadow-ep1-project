@@ -1,0 +1,46 @@
+name: Render Shadow Ep1 (16:9)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/render.yml'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Unpack ZIP project
+        run: |
+          unzip -o shadow_ep1_single_folder.zip
+          cp -r shadow-ep1-project/src .
+          cp -r shadow-ep1-project/public .
+          cp shadow-ep1-project/package.json shadow-ep1-project/tsconfig.json .
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Ensure Chromium and Linux libs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+          npx remotion browser ensure
+
+      - name: Render 1080p MP4
+        run: npx remotion render src/index.ts EpisodeVideo out/episode.mp4 --codec=h264 --crf=18 --concurrency=2
+
+      - name: Upload MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-ep1-mp4
+          path: out/episode.mp4
+          retention-days: 14
