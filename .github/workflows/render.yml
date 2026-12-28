@@ -1,9 +1,10 @@
-name: Render Shadow Ep1 (16:9)
+name: Render Shadow Ep1 v3 (Props + 4-Piece Stack)
 
 on:
   workflow_dispatch:
   push:
     paths:
+      - 'shadow_ep1_v3_with_props.zip'
       - '.github/workflows/render.yml'
 
 jobs:
@@ -11,15 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack ZIP project
+      - name: Unzip v3 project
         run: |
-          unzip -o shadow_ep1_single_folder.zip
-          cp -r shadow-ep1-project/src .
-          cp -r shadow-ep1-project/public .
-          cp shadow-ep1-project/package.json shadow-ep1-project/tsconfig.json .
+          unzip -o shadow_ep1_v3_with_props.zip
+          ls -la shadow-ep1-v3/
 
       - name: Setup Node 20
         uses: actions/setup-node@v4
@@ -27,20 +26,23 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
+        working-directory: shadow-ep1-v3
         run: npm install
 
       - name: Ensure Chromium and Linux libs
+        working-directory: shadow-ep1-v3
         run: |
           sudo apt-get update
           sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || true
           npx remotion browser ensure
 
       - name: Render 1080p MP4
+        working-directory: shadow-ep1-v3
         run: npx remotion render src/index.ts EpisodeVideo out/episode.mp4 --codec=h264 --crf=18 --concurrency=2
 
       - name: Upload MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: shadow-ep1-mp4
-          path: out/episode.mp4
+          name: shadow-ep1-v3-mp4
+          path: shadow-ep1-v3/out/episode.mp4
           retention-days: 14
