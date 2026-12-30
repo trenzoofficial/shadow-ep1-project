@@ -1,0 +1,72 @@
+name: Render TOI Style Shadow Ep1 Part 1
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1
+
+      - name: Locate project directory
+        id: locate
+        run: |
+          if [ -d "toi-shadow-ep1-part1" ]; then
+            echo "dir=toi-shadow-ep1-part1" >> "$GITHUB_OUTPUT"
+          elif [ -f "toi-shadow-ep1-part1.zip" ]; then
+            unzip -q -o toi-shadow-ep1-part1.zip
+            echo "dir=toi-shadow-ep1-part1" >> "$GITHUB_OUTPUT"
+          elif [ -f "package.json" ] && [ -d "projects/shadow_ep1_part1" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          else
+            echo "Could not find toi-shadow-ep1-part1 project folder or ZIP!" >&2
+            exit 1
+          fi
+
+      - name: Install Node & Python dependencies
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          npm install --no-audit --no-fund
+          python3 -m pip install -q -r requirements.txt
+
+      - name: Generate preview contact sheet
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          node engine/render.js projects/shadow_ep1_part1 sheet 0.5 3.0 5.0 7.2 9.5 11.8 14.0 15.6 17.5 19.8 22.4 25.2 27.6 30.0 33.0 35.5 38.0 41.0 44.0
+
+      - name: Render 1080p 30fps H.264 MP4 & mix audio
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          bash scripts/build.sh projects/shadow_ep1_part1 shadow_ep1_part1
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-ep1-part1-mp4
+          path: ${{ steps.locate.outputs.dir }}/projects/shadow_ep1_part1/out/shadow_ep1_part1.mp4
+          retention-days: 30
+
+      - name: Upload preview contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-ep1-part1-sheet
+          path: ${{ steps.locate.outputs.dir }}/projects/shadow_ep1_part1/out/sheet.png
+          retention-days: 30
