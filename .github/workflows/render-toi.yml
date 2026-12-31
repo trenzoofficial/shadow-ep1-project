@@ -42,8 +42,11 @@ jobs:
 
       - name: Render 1080p 30fps H.264 MP4 & mix audio
         working-directory: toi-shadow-ep1-part1
-        run: |
-          bash scripts/build.sh projects/shadow_ep1_part1 shadow_ep1_part1
+        run: |     
+          sed -i 's/limit=0.82/limit=0.68/' scripts/merge.py
+
+                    bash scripts/build.sh projects/shadow_ep1_part1 shadow_ep1_part1
+
 
       - name: Upload rendered MP4
         uses: actions/upload-artifact@v4
